@@ -60,3 +60,86 @@ proyecto-pedidos360/
 ├── docker-compose.yml
 └── rabbitmq.conf     # Configuración del clúster RabbitMQ
 ```
+## Requisitos
+
+- Docker y Docker Compose
+- Java 17 y Maven (solo para compilar los servicios fuera de Docker)
+- Node.js y Angular CLI (para el frontend)
+
+## Cómo ejecutar el proyecto
+
+### 1. Backend (microservicios, bases de datos y RabbitMQ)
+
+Desde la raíz del repositorio:
+
+```bash
+docker compose up -d --build
+```
+
+Para ver los contenedores levantados:
+
+```bash
+docker compose ps
+```
+
+Para detener todo:
+
+```bash
+docker compose down
+```
+
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+La aplicación queda disponible en `http://localhost:4200`. La URL del backend se configura en `frontend/src/environments/environment.ts` (`apiBaseUrl`).
+
+## Servicios y puertos
+
+| Servicio | Puerto | Descripción |
+|----------|--------|-------------|
+| bff-service | 8080 | Punto de entrada del backend |
+| order-service | 8081 | Órdenes |
+| inventory-service | 8082 | Inventario |
+| shipment-service | 8083 | Despachos |
+| payment-service | 8084 | Pagos |
+| rabbitmq-1 | 5672 / 15672 | Nodo 1 (AMQP / panel web) |
+| rabbitmq-2 | 5673 / 15673 | Nodo 2 (AMQP / panel web) |
+| order-db | 3307 | MySQL `db_orders` |
+| inventory-db | 3308 | MySQL `db_inventory` |
+| shipment-db | 3309 | MySQL `db_shipment` |
+| payment-db | 3310 | MySQL `db_payment` |
+
+Panel de RabbitMQ: `http://localhost:15672` (usuario y contraseña definidos en `docker-compose.yml`).
+
+## Endpoints principales
+
+| Método | Ruta | Servicio |
+|--------|------|----------|
+| POST | `/api/bff/checkout` | BFF – procesa un pedido completo (requiere token) |
+| POST | `/api/orders` | order-service – crea una orden |
+| POST | `/api/orders/messages/send` | order-service – publica un mensaje en RabbitMQ |
+| POST | `/api/admin/queues` | order-service – crea una cola |
+| DELETE | `/api/admin/queues/{queueName}` | order-service – elimina una cola |
+| GET | `/api/inventory/{productId}` | inventory-service – consulta stock |
+| POST | `/api/shipment` | shipment-service – crea un despacho |
+| GET | `/api/shipment/order/{orderId}` | shipment-service – despacho de una orden |
+| POST | `/api/payments` | payment-service – registra un pago |
+
+## Despliegue en la nube
+
+- Los microservicios se despliegan con Docker en instancias **AWS EC2** (AWS Academy Learner Lab).
+- El acceso desde el frontend pasa por **AWS API Gateway**.
+- La autenticación se hace con **Azure AD**: el frontend obtiene el token con MSAL y el BFF lo valida como OAuth2 Resource Server.
+
+## Integrantes
+
+- Andrés Vargas
+- Óscar Rocha
+- Cristóbal Jerez
+
+Profesor: Claudio Arturo Gálvez Contreras
